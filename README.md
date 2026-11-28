@@ -16,10 +16,10 @@ All flags are `StateFlag`s and default to **ALLOW** (physics behaves normally). 
 
 | Flag | Blocks affected |
 | --- | --- |
-| `no-physics-sand` | `SAND`, `RED_SAND` |
-| `no-physics-gravel` | `GRAVEL` |
-| `no-physics-concrete-powder` | All 16 concrete powder colors |
-| `no-physics-other` | `ANVIL`, `CHIPPED_ANVIL`, `DAMAGED_ANVIL`, `DRAGON_EGG`, `POINTED_DRIPSTONE`, `SCAFFOLDING` |
+| `allow-physics-sand` | `SAND`, `RED_SAND` |
+| `allow-physics-gravel` | `GRAVEL` |
+| `allow-physics-concrete-powder` | All 16 concrete powder colors |
+| `allow-physics-other` | `ANVIL`, `CHIPPED_ANVIL`, `DAMAGED_ANVIL`, `DRAGON_EGG`, `POINTED_DRIPSTONE`, `SCAFFOLDING` |
 
 ## Installation
 
@@ -32,22 +32,22 @@ All flags are `StateFlag`s and default to **ALLOW** (physics behaves normally). 
 Deny physics for a region:
 
 ```
-/rg flag <region> no-physics-sand deny
-/rg flag <region> no-physics-gravel deny
-/rg flag <region> no-physics-concrete-powder deny
-/rg flag <region> no-physics-other deny
+/rg flag <region> allow-physics-sand deny
+/rg flag <region> allow-physics-gravel deny
+/rg flag <region> allow-physics-concrete-powder deny
+/rg flag <region> allow-physics-other deny
 ```
 
 Allow physics again:
 
 ```
-/rg flag <region> no-physics-sand allow
+/rg flag <region> allow-physics-sand allow
 ```
 
 Reset a flag to its inherited/default value:
 
 ```
-/rg flag <region> no-physics-sand -
+/rg flag <region> allow-physics-sand -
 ```
 
 Flags also work on parent regions and in global region (`__global__`), following normal WorldGuard inheritance.
@@ -67,9 +67,17 @@ Compiled against `worldguard-bukkit 7.0.16`; the plugin only uses the stable Wor
 ## How it works
 
 - The four flags are registered in `onLoad()`, before WorldGuard locks its flag registry in `onEnable()`.
-- A single `BlockPhysicsEvent` listener looks up the block type in a pre-built `EnumMap<Material, StateFlag>` (O(1), non-matching blocks return immediately).
-- Only when the block belongs to one of the flag groups is the region query performed (`RegionQuery#testState`, cached once at startup). If the flag evaluates to `DENY`, the event is cancelled and the block does not fall or re-evaluate its support.
+- Every block type is looked up in a pre-built `EnumMap<Material, StateFlag>` (O(1), non-matching blocks return immediately), and the region query (`RegionQuery#testState`) is created once at startup.
+- Three Bukkit events keep blocks in place inside denied regions:
+  - `BlockPhysicsEvent` — cancels the support re-check/re-evaluation for mapped blocks.
+  - `EntitySpawnEvent` — if a falling block still spawns (e.g. it was placed in mid-air by a command/plugin that skips physics), the spawn is cancelled and the source block is restored.
+  - `EntityChangeBlockEvent` — prevents a falling block from landing/placing itself in a denied region.
+- On Paper and Paper-derived servers (Purpur, Leaf, ...) the plugin also hooks `BlockDestroyEvent` reflectively. Blocks that destroy themselves without an entity (scaffolding, pointed dripstone) go through that event, so denying the flag keeps them in place. On pure Spigot this hook is skipped and only the physics-based blocks are covered.
 
 ## Limitations
 
-- Blocks already falling as entities before the flag is applied will still land.
+- On pure Spigot, `SCAFFOLDING` and `POINTED_DRIPSTONE` may still break when they lose support; use a Paper-derived server for full coverage.
+- Blocks already falling as entities when the flag is applied will not land in denied regions (landing is cancelled), but they may still be moved out of the region first.
+- Dragon egg click-teleporting (right-click) is intentionally not handled; only its falling physics is.
+- Do not hot-reload the plugin (`/reload`, PlugManX); WorldGuard locks its flag registry at startup. Restart the server after installing/updating the jar.
+- Apply flags with WorldGuard commands (`/rg flag`); WorldEdit/FAWE brush operations set blocks with physics disabled and do not necessarily reproduce vanilla falling behavior.

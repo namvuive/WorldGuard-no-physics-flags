@@ -7,10 +7,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class WGNoPhysicsFlagsPlugin extends JavaPlugin {
 
-    public static final StateFlag FLAG_SAND = new StateFlag("no-physics-sand", true);
-    public static final StateFlag FLAG_GRAVEL = new StateFlag("no-physics-gravel", true);
-    public static final StateFlag FLAG_CONCRETE_POWDER = new StateFlag("no-physics-concrete-powder", true);
-    public static final StateFlag FLAG_OTHER = new StateFlag("no-physics-other", true);
+    public static final StateFlag FLAG_SAND = new StateFlag("allow-physics-sand", true);
+    public static final StateFlag FLAG_GRAVEL = new StateFlag("allow-physics-gravel", true);
+    public static final StateFlag FLAG_CONCRETE_POWDER = new StateFlag("allow-physics-concrete-powder", true);
+    public static final StateFlag FLAG_OTHER = new StateFlag("allow-physics-other", true);
 
     @Override
     public void onLoad() {
@@ -24,6 +24,7 @@ public final class WGNoPhysicsFlagsPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         NoPhysicsListener.init();
+        NoPhysicsListener.registerPaperHooks(this);
         getServer().getPluginManager().registerEvents(new NoPhysicsListener(), this);
     }
 }

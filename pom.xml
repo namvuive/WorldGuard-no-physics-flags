@@ -10,7 +10,7 @@
     <packaging>jar</packaging>
 
     <name>WGNoPhysicsFlags</name>
-    <description>WorldGuard addon adding no-physics flags for falling and physics blocks.</description>
+    <description>WorldGuard addon adding allow-physics flags for falling and physics blocks.</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
