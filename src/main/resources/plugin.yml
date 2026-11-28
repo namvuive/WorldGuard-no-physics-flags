@@ -1,0 +1,6 @@
+name: WGNoPhysicsFlags
+version: '${project.version}'
+main: com.namvuive.wgnophysicsflags.WGNoPhysicsFlagsPlugin
+api-version: '1.21'
+depend: [WorldGuard]
+description: WorldGuard addon adding no-physics-* flags for falling and physics blocks.
